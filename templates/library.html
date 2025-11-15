@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1 class="page-title">
+            <i class="fas fa-bookmark"></i> My Library
+        </h1>
+        <p class="page-subtitle">Your saved broadcasts, Quran recitations, and Arabic content</p>
+    </div>
+
+    {% if content_items %}
+        <div class="filter-tabs">
+            <button class="filter-tab active" onclick="filterContent('all')">All</button>
+            <button class="filter-tab" onclick="filterContent('broadcast')">Broadcasts</button>
+            <button class="filter-tab" onclick="filterContent('quran')">Quran</button>
+            <button class="filter-tab" onclick="filterContent('arabic_content')">Arabic Content</button>
+        </div>
+
+        <div class="content-grid">
+            {% for item in content_items %}
+            <div class="content-card library-item" data-type="{{ item.content_type }}">
+                <div class="card-image">
+                    {% if item.content_type == 'broadcast' %}
+                        <i class="fas fa-podcast"></i>
+                    {% elif item.content_type == 'quran' %}
+                        <i class="fas fa-book-quran"></i>
+                    {% else %}
+                        <i class="fas fa-language"></i>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">{{ item.title }}</h3>
+                    <p class="card-description">{{ item.description }}</p>
+                </div>
+                <div class="card-footer">
+                    <span class="card-duration">
+                        <i class="far fa-clock"></i> {{ item.duration }}
+                    </span>
+                    <div class="card-actions">
+                        <button class="action-btn" onclick="playContent({{ item.id }}, '{{ item.title }}')">
+                            <i class="fas fa-play-circle"></i>
+                        </button>
+                        <button class="action-btn added" onclick="toggleLibrary({{ item.id }}, this)">
+                            <i class="fas fa-bookmark"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <i class="fas fa-bookmark"></i>
+            </div>
+            <h2>Your library is empty</h2>
+            <p>Start adding your favorite content to build your personal collection</p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary">
+                <i class="fas fa-compass"></i> Explore Content
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.page-header {
+    margin-bottom: 2rem;
+}
+
+.page-title {
+    font-size: 2rem;
+    color: var(--text-dark);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.page-title i {
+    color: var(--primary-green);
+}
+
+.page-subtitle {
+    color: var(--text-gray);
+    font-size: 1.1rem;
+}
+
+.filter-tabs {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 0;
+}
+
+.filter-tab {
+    background: none;
+    border: none;
+    padding: 0.8rem 1.5rem;
+    color: var(--text-gray);
+    font-weight: 500;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.filter-tab:hover {
+    color: var(--text-dark);
+}
+
+.filter-tab.active {
+    color: var(--primary-green);
+}
+
+.filter-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--primary-green);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+.empty-icon {
+    width: 120px;
+    height: 120px;
+    background: var(--light-gray);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 3rem;
+    color: var(--text-gray);
+}
+
+.empty-state h2 {
+    color: var(--text-dark);
+    margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+    color: var(--text-gray);
+    margin-bottom: 2rem;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+    color: #FFFFFF;
+    padding: 0.8rem 2rem;
+    border-radius: 30px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(46, 125, 50, 0.3);
+}
+
+.library-item {
+    transition: all 0.3s ease;
+}
+
+.library-item.hidden {
+    display: none;
+}
+</style>
+
+<script>
+function filterContent(type) {
+    const tabs = document.querySelectorAll('.filter-tab');
+    const items = document.querySelectorAll('.library-item');
+
+    // Update active tab
+    tabs.forEach(tab => tab.classList.remove('active'));
+    event.target.classList.add('active');
+
+    // Filter items
+    items.forEach(item => {
+        if (type === 'all' || item.dataset.type === type) {
+            item.classList.remove('hidden');
+        } else {
+            item.classList.add('hidden');
+        }
+    });
+}
+</script>
+{% endblock %}

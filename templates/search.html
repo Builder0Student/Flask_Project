@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="search-header">
+        {% if query %}
+            <h1 class="search-title">Search Results for "{{ query }}"</h1>
+            <p class="search-count">Found {{ results|length }} result{{ 's' if results|length != 1 else '' }}</p>
+        {% else %}
+            <h1 class="search-title">Discover Content</h1>
+            <p class="search-subtitle">Search for broadcasts, Quran recitations, and Arabic content</p>
+        {% endif %}
+    </div>
+
+    <div class="search-filters">
+        <div class="filter-group">
+            <label>Content Type:</label>
+            <select class="filter-select" onchange="filterByType(this.value)">
+                <option value="all">All Types</option>
+                <option value="broadcast">Broadcasts</option>
+                <option value="quran">Quran</option>
+                <option value="arabic_content">Arabic Content</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Sort By:</label>
+            <select class="filter-select">
+                <option>Most Relevant</option>
+                <option>Newest First</option>
+                <option>Most Popular</option>
+                <option>Duration</option>
+            </select>
+        </div>
+    </div>
+
+    {% if results %}
+        <div class="results-grid">
+            {% for item in results %}
+            <div class="result-card" data-type="{{ item.content_type }}">
+                <div class="result-thumbnail">
+                    {% if item.content_type == 'broadcast' %}
+                        <i class="fas fa-podcast"></i>
+                    {% elif item.content_type == 'quran' %}
+                        <i class="fas fa-book-quran"></i>
+                    {% else %}
+                        <i class="fas fa-language"></i>
+                    {% endif %}
+                </div>
+                <div class="result-content">
+                    <div class="result-badge">
+                        {{ item.content_type.replace('_', ' ').title() }}
+                    </div>
+                    <h3 class="result-title">
+                        <a href="{{ url_for('content_detail', content_id=item.id) }}">{{ item.title }}</a>
+                    </h3>
+                    <p class="result-description">{{ item.description }}</p>
+                    <div class="result-meta">
+                        <span class="meta-item">
+                            <i class="far fa-clock"></i> {{ item.duration }}
+                        </span>
+                        <span class="meta-item">
+                            <i class="far fa-calendar"></i> {{ item.created_at.strftime('%b %d, %Y') }}
+                        </span>
+                    </div>
+                </div>
+                <div class="result-actions">
+                    <button class="action-btn" onclick="playContent({{ item.id }}, '{{ item.title }}')">
+                        <i class="fas fa-play-circle"></i>
+                    </button>
+                    <button class="action-btn" onclick="toggleLike({{ item.id }}, this)">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <button class="action-btn" onclick="toggleLibrary({{ item.id }}, this)">
+                        <i class="far fa-bookmark"></i>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% elif query %}
+        <div class="no-results">
+            <div class="no-results-icon">
+                <i class="fas fa-search"></i>
+            </div>
+            <h2>No results found</h2>
+            <p>Try adjusting your search terms or browse our categories</p>
+            <div class="suggestion-cards">
+                <a href="{{ url_for('search') }}?type=broadcast" class="suggestion-card">
+                    <i class="fas fa-podcast"></i>
+                    <span>Browse Broadcasts</span>
+                </a>
+                <a href="{{ url_for('search') }}?type=quran" class="suggestion-card">
+                    <i class="fas fa-book-quran"></i>
+                    <span>Browse Quran</span>
+                </a>
+                <a href="{{ url_for('search') }}?type=arabic_content" class="suggestion-card">
+                    <i class="fas fa-language"></i>
+                    <span>Browse Arabic Content</span>
+                </a>
+            </div>
+        </div>
+    {% else %}
+        <div class="browse-categories">
+            <div class="category-card" onclick="window.location.href='{{ url_for('search') }}?type=broadcast'">
+                <div class="category-icon">
+                    <i class="fas fa-podcast"></i>
+                </div>
+                <h3>Islamic Broadcasts</h3>
+                <p>Daily talks, sermons, and educational programs</p>
+            </div>
+            <div class="category-card" onclick="window.location.href='{{ url_for('search') }}?type=quran'">
+                <div class="category-icon" style="background: linear-gradient(135deg, #5C9EAD 0%, #326273 100%);">
+                    <i class="fas fa-book-quran"></i>
+                </div>
+                <h3>Quran Recitations</h3>
+                <p>Complete Quran with various reciters</p>
+            </div>
+            <div class="category-card" onclick="window.location.href='{{ url_for('search') }}?type=arabic_content'">
+                <div class="category-icon" style="background: linear-gradient(135deg, #F4B942 0%, #E89F3C 100%);">
+                    <i class="fas fa-language"></i>
+                </div>
+                <h3>Arabic Content</h3>
+                <p>Poetry, stories, and language lessons</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.search-header {
+    margin-bottom: 2rem;
+}
+
+.search-title {
+    font-size: 2rem;
+    color: var(--text-dark);
+    margin-bottom: 0.5rem;
+}
+
+.search-subtitle, .search-count {
+    color: var(--text-gray);
+    font-size: 1.1rem;
+}
+
+.search-filters {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    background: var(--white);
+    border-radius: 15px;
+    box-shadow: var(--shadow);
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.filter-group label {
+    font-weight: 500;
+    color: var(--text-dark);
+}
+
+.filter-select {
+    padding: 0.6rem 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--text-dark);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: var(--primary-green);
+}
+
+.results-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.result-card {
+    background: var(--white);
+    border-radius: 15px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    gap: 1.5rem;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.result-card:hover {
+    box-shadow: var(--shadow-hover);
+    border-color: var(--light-green);
+}
+
+.result-thumbnail {
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(135deg, var(--accent-green) 0%, var(--light-green) 100%);
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: #FFFFFF;
+    flex-shrink: 0;
+}
+
+.result-content {
+    flex: 1;
+}
+
+.result-badge {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    background: var(--light-gray);
+    color: var(--text-gray);
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+.result-title {
+    margin-bottom: 0.5rem;
+}
+
+.result-title a {
+    color: var(--text-dark);
+    text-decoration: none;
+    font-size: 1.3rem;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.result-title a:hover {
+    color: var(--primary-green);
+}
+
+.result-description {
+    color: var(--text-gray);
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+.result-meta {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.meta-item {
+    color: var(--text-gray);
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.result-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+}
+
+.no-results {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.no-results-icon {
+    width: 120px;
+    height: 120px;
+    background: var(--light-gray);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 3rem;
+    color: var(--text-gray);
+}
+
+.no-results h2 {
+    color: var(--text-dark);
+    margin-bottom: 0.5rem;
+}
+
+.no-results p {
+    color: var(--text-gray);
+    margin-bottom: 2rem;
+}
+
+.suggestion-cards {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.suggestion-card {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    background: var(--white);
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--text-dark);
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.suggestion-card:hover {
+    border-color: var(--primary-green);
+    color: var(--primary-green);
+    transform: translateY(-2px);
+}
+
+.browse-categories {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+.category-card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow);
+    border: 2px solid transparent;
+}
+
+.category-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--light-green);
+}
+
+.category-icon {
+    width: 100px;
+    height: 100px;
+    background: linear-gradient(135deg, var(--accent-green) 0%, var(--light-green) 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-size: 3rem;
+    color: #FFFFFF;
+}
+
+.category-card h3 {
+    color: var(--text-dark);
+    margin-bottom: 0.5rem;
+}
+
+.category-card p {
+    color: var(--text-gray);
+}
+
+@media (max-width: 768px) {
+    .search-filters {
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .result-card {
+        flex-direction: column;
+    }
+
+    .result-thumbnail {
+        width: 100%;
+    }
+
+    .result-actions {
+        flex-direction: row;
+        justify-content: flex-start;
+    }
+}
+</style>
+
+<script>
+function filterByType(type) {
+    const cards = document.querySelectorAll('.result-card');
+    cards.forEach(card => {
+        if (type === 'all' || card.dataset.type === type) {
+            card.style.display = 'flex';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+</script>
+{% endblock %}

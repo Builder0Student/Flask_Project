@@ -1,0 +1,551 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="profile-wrapper">
+        <div class="profile-header">
+            <div class="profile-banner">
+                <div class="banner-gradient"></div>
+            </div>
+            <div class="profile-info">
+                <div class="profile-avatar">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div class="profile-details">
+                    <h1 class="profile-name">{{ user.username }}</h1>
+                    <p class="profile-email">{{ user.email }}</p>
+                    <p class="member-since">
+                        <i class="fas fa-calendar-alt"></i> Member since {{ user.created_at.strftime('%B %Y') }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="profile-content">
+            <div class="profile-stats">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #4CAF50 0%, #2E7D32 100%);">
+                        <i class="fas fa-bookmark"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>{{ user.library_items.count() }}</h3>
+                        <p>Saved Items</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #FF6B6B 0%, #C92A2A 100%);">
+                        <i class="fas fa-heart"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>{{ user.likes.count() }}</h3>
+                        <p>Liked Content</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #4ECDC4 0%, #2CA7A0 100%);">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>{{ user.comments.count() }}</h3>
+                        <p>Comments</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-sections">
+                <div class="section-tabs">
+                    <button class="tab-btn active" onclick="switchTab('library')">
+                        <i class="fas fa-bookmark"></i> My Library
+                    </button>
+                    <button class="tab-btn" onclick="switchTab('likes')">
+                        <i class="fas fa-heart"></i> Liked Content
+                    </button>
+                    <button class="tab-btn" onclick="switchTab('settings')">
+                        <i class="fas fa-cog"></i> Settings
+                    </button>
+                </div>
+
+                <div class="tab-content active" id="library-tab">
+                    <div class="content-grid">
+                        {% for item in user.library_items.all()[:6] %}
+                        <div class="content-card" onclick="window.location.href='{{ url_for('content_detail', content_id=item.content.id) }}'">
+                            <div class="card-image">
+                                {% if item.content.content_type == 'broadcast' %}
+                                    <i class="fas fa-podcast"></i>
+                                {% elif item.content.content_type == 'quran' %}
+                                    <i class="fas fa-book-quran"></i>
+                                {% else %}
+                                    <i class="fas fa-language"></i>
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                <h3 class="card-title">{{ item.content.title }}</h3>
+                                <p class="card-description">{{ item.content.description }}</p>
+                            </div>
+                            <div class="card-footer">
+                                <span class="card-duration">
+                                    <i class="far fa-clock"></i> {{ item.content.duration }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if user.library_items.count() > 6 %}
+                    <div class="view-more">
+                        <a href="{{ url_for('library') }}" class="btn-view-more">View All Library Items</a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="tab-content" id="likes-tab">
+                    <div class="content-grid">
+                        {% for like in user.likes.all()[:6] %}
+                        <div class="content-card" onclick="window.location.href='{{ url_for('content_detail', content_id=like.content.id) }}'">
+                            <div class="card-image">
+                                {% if like.content.content_type == 'broadcast' %}
+                                    <i class="fas fa-podcast"></i>
+                                {% elif like.content.content_type == 'quran' %}
+                                    <i class="fas fa-book-quran"></i>
+                                {% else %}
+                                    <i class="fas fa-language"></i>
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                <h3 class="card-title">{{ like.content.title }}</h3>
+                                <p class="card-description">{{ like.content.description }}</p>
+                            </div>
+                            <div class="card-footer">
+                                <span class="card-duration">
+                                    <i class="far fa-clock"></i> {{ like.content.duration }}
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="tab-content" id="settings-tab">
+                    <div class="settings-section">
+                        <h2>Account Settings</h2>
+
+                        <div class="settings-card">
+                            <h3><i class="fas fa-user-edit"></i> Edit Profile</h3>
+                            <form class="settings-form">
+                                <div class="form-group">
+                                    <label>Username</label>
+                                    <input type="text" value="{{ user.username }}" disabled>
+                                    <small>Username cannot be changed</small>
+                                </div>
+                                <div class="form-group">
+                                    <label>Email</label>
+                                    <input type="email" value="{{ user.email }}" disabled>
+                                    <small>Email management coming soon</small>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3><i class="fas fa-lock"></i> Security</h3>
+                            <p class="settings-description">Password change functionality coming soon</p>
+                            <button class="btn-secondary" disabled>Change Password</button>
+                        </div>
+
+                        <div class="settings-card">
+                            <h3><i class="fas fa-palette"></i> Preferences</h3>
+                            <div class="preference-item">
+                                <div>
+                                    <strong>Dark Mode</strong>
+                                    <p>Toggle between light and dark theme</p>
+                                </div>
+                                <button class="theme-toggle-btn" onclick="toggleTheme()">
+                                    <i class="fas fa-adjust"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="settings-card danger-zone">
+                            <h3><i class="fas fa-exclamation-triangle"></i> Danger Zone</h3>
+                            <p class="settings-description">Delete your account and all associated data</p>
+                            <button class="btn-danger" disabled>Delete Account</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.profile-wrapper {
+    margin-top: 2rem;
+}
+
+.profile-header {
+    background: var(--white);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin-bottom: 2rem;
+}
+
+.profile-banner {
+    height: 200px;
+    position: relative;
+    overflow: hidden;
+}
+
+.banner-gradient {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 50%, var(--accent-green) 100%);
+}
+
+.profile-info {
+    padding: 0 2rem 2rem;
+    display: flex;
+    gap: 2rem;
+    align-items: flex-start;
+    margin-top: -50px;
+}
+
+.profile-avatar {
+    width: 120px;
+    height: 120px;
+    background: var(--white);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: var(--primary-green);
+    border: 5px solid var(--white);
+    box-shadow: var(--shadow);
+}
+
+.profile-details {
+    margin-top: 60px;
+}
+
+.profile-name {
+    font-size: 2rem;
+    color: var(--text-dark);
+    margin-bottom: 0.5rem;
+}
+
+.profile-email {
+    color: var(--text-gray);
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+}
+
+.member-since {
+    color: var(--text-gray);
+    font-size: 0.95rem;
+}
+
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: var(--white);
+    border-radius: 15px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    transition: all 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hover);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: #FFFFFF;
+}
+
+.stat-info h3 {
+    font-size: 2rem;
+    color: var(--text-dark);
+    margin-bottom: 0.3rem;
+}
+
+.stat-info p {
+    color: var(--text-gray);
+    font-size: 0.95rem;
+}
+
+.profile-sections {
+    background: var(--white);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.section-tabs {
+    display: flex;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.tab-btn {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 1.2rem;
+    color: var(--text-gray);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.tab-btn:hover {
+    color: var(--text-dark);
+    background: var(--light-gray);
+}
+
+.tab-btn.active {
+    color: var(--primary-green);
+}
+
+.tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--primary-green);
+}
+
+.tab-content {
+    display: none;
+    padding: 2rem;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.view-more {
+    text-align: center;
+    margin-top: 2rem;
+}
+
+.btn-view-more {
+    display: inline-block;
+    padding: 0.8rem 2rem;
+    background: var(--light-gray);
+    color: var(--text-dark);
+    text-decoration: none;
+    border-radius: 30px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-view-more:hover {
+    background: var(--primary-green);
+    color: #FFFFFF;
+}
+
+.settings-section h2 {
+    font-size: 1.8rem;
+    color: var(--text-dark);
+    margin-bottom: 2rem;
+}
+
+.settings-card {
+    background: var(--light-gray);
+    border-radius: 15px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+}
+
+.settings-card h3 {
+    color: var(--text-dark);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.settings-description {
+    color: var(--text-gray);
+    margin-bottom: 1rem;
+}
+
+.settings-form {
+    margin-top: 1.5rem;
+}
+
+.settings-form .form-group {
+    margin-bottom: 1.5rem;
+}
+
+.settings-form label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-dark);
+    font-weight: 500;
+}
+
+.settings-form input {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    font-size: 1rem;
+    background: var(--white);
+    color: var(--text-dark);
+}
+
+.settings-form small {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--text-gray);
+    font-size: 0.85rem;
+}
+
+.preference-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background: var(--white);
+    border-radius: 10px;
+}
+
+.preference-item strong {
+    display: block;
+    color: var(--text-dark);
+    margin-bottom: 0.3rem;
+}
+
+.preference-item p {
+    color: var(--text-gray);
+    font-size: 0.9rem;
+}
+
+.theme-toggle-btn {
+    background: var(--primary-green);
+    color: #FFFFFF;
+    border: none;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.3rem;
+    transition: all 0.3s ease;
+}
+
+.theme-toggle-btn:hover {
+    background: var(--dark-green);
+    transform: rotate(180deg);
+}
+
+.btn-secondary {
+    background: var(--light-gray);
+    color: var(--text-dark);
+    border: 2px solid var(--border-color);
+    padding: 0.8rem 1.5rem;
+    border-radius: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: var(--primary-green);
+    color: #FFFFFF;
+    border-color: var(--primary-green);
+}
+
+.btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.danger-zone {
+    border: 2px solid #FF6B6B;
+}
+
+.btn-danger {
+    background: #FF6B6B;
+    color: #FFFFFF;
+    border: none;
+    padding: 0.8rem 1.5rem;
+    border-radius: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+    background: #C92A2A;
+}
+
+.btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .profile-info {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+
+    .section-tabs {
+        flex-direction: column;
+    }
+
+    .tab-btn {
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .tab-btn.active::after {
+        left: 0;
+        right: auto;
+        width: 4px;
+        height: 100%;
+        bottom: 0;
+    }
+}
+</style>
+
+<script>
+function switchTab(tabName) {
+    // Remove active class from all tabs and buttons
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+
+    // Add active class to selected tab and button
+    document.getElementById(tabName + '-tab').classList.add('active');
+    event.target.closest('.tab-btn').classList.add('active');
+}
+</script>
+{% endblock %}

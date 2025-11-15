@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="hero-content">
+            <h1 class="hero-title">Welcome to ArabCast</h1>
+            <p class="hero-subtitle">Your premium destination for Islamic broadcasts, Quran recitations, and Arabic cultural content</p>
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <i class="fas fa-microphone"></i>
+                    <span>1000+ Broadcasts</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-book-quran"></i>
+                    <span>Complete Quran</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-language"></i>
+                    <span>Rich Arabic Content</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommendations Section (for logged-in users) -->
+    {% if current_user.is_authenticated and recommendations %}
+    <div class="section-header">
+        <h2 class="section-title">Recommended for You</h2>
+        <a href="{{ url_for('search') }}" class="view-all-btn">
+            View all <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    <div class="content-grid">
+        {% for item in recommendations[:6] %}
+        <div class="content-card" onclick="window.location.href='{{ url_for('content_detail', content_id=item.id) }}'">
+            <div class="card-image">
+                {% if item.content_type == 'broadcast' %}
+                    <i class="fas fa-podcast"></i>
+                {% elif item.content_type == 'quran' %}
+                    <i class="fas fa-book-quran"></i>
+                {% else %}
+                    <i class="fas fa-language"></i>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <h3 class="card-title">{{ item.title }}</h3>
+                <p class="card-description">{{ item.description }}</p>
+            </div>
+            <div class="card-footer">
+                <span class="card-duration">
+                    <i class="far fa-clock"></i> {{ item.duration }}
+                </span>
+                <div class="card-actions">
+                    <button class="action-btn" onclick="event.stopPropagation(); playContent({{ item.id }}, '{{ item.title }}')">
+                        <i class="fas fa-play-circle"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); toggleLike({{ item.id }}, this)">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); toggleLibrary({{ item.id }}, this)">
+                        <i class="far fa-bookmark"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Islamic Broadcasts Section -->
+    <div class="section-header">
+        <h2 class="section-title">Islamic Broadcasts</h2>
+        <a href="{{ url_for('search') }}?type=broadcast" class="view-all-btn">
+            View all <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    <div class="content-grid">
+        {% for broadcast in broadcasts %}
+        <div class="content-card" onclick="window.location.href='{{ url_for('content_detail', content_id=broadcast.id) }}'">
+            <div class="card-image">
+                <i class="fas fa-podcast"></i>
+            </div>
+            <div class="card-body">
+                <h3 class="card-title">{{ broadcast.title }}</h3>
+                <p class="card-description">{{ broadcast.description }}</p>
+            </div>
+            <div class="card-footer">
+                <span class="card-duration">
+                    <i class="far fa-clock"></i> {{ broadcast.duration }}
+                </span>
+                <div class="card-actions">
+                    <button class="action-btn" onclick="event.stopPropagation(); playContent({{ broadcast.id }}, '{{ broadcast.title }}')">
+                        <i class="fas fa-play-circle"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); toggleLike({{ broadcast.id }}, this)">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); toggleLibrary({{ broadcast.id }}, this)">
+                        <i class="far fa-bookmark"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Quran Recitations Section -->
+    <div class="section-header">
+        <h2 class="section-title">Quran Recitations</h2>
+        <a href="{{ url_for('search') }}?type=quran" class="view-all-btn">
+            View all <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    <div class="content-grid">
+        {% for item in quran %}
+        <div class="content-card" onclick="window.location.href='{{ url_for('content_detail', content_id=item.id) }}'">
+            <div class="card-image" style="background: linear-gradient(135deg, #5C9EAD 0%, #326273 100%);">
+                <i class="fas fa-book-quran"></i>
+            </div>
+            <div class="card-body">
+                <h3 class="card-title arabic-font" style="font-size: 1.3rem;">{{ item.title }}</h3>
+                <p class="card-description">{{ item.description }}</p>
+            </div>
+            <div class="card-footer">
+                <span class="card-duration">
+                    <i class="far fa-clock"></i> {{ item.duration }}
+                </span>
+                <div class="card-actions">
+                    <button class="action-btn" onclick="event.stopPropagation(); playContent({{ item.id }}, '{{ item.title }}')">
+                        <i class="fas fa-play-circle"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); toggleLike({{ item.id }}, this)">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); toggleLibrary({{ item.id }}, this)">
+                        <i class="far fa-bookmark"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Arabic Content Section -->
+    <div class="section-header">
+        <h2 class="section-title">Arabic Content</h2>
+        <a href="{{ url_for('search') }}?type=arabic_content" class="view-all-btn">
+            View all <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    <div class="content-grid">
+        {% for item in arabic_content %}
+        <div class="content-card" onclick="window.location.href='{{ url_for('content_detail', content_id=item.id) }}'">
+            <div class="card-image" style="background: linear-gradient(135deg, #F4B942 0%, #E89F3C 100%);">
+                <i class="fas fa-language"></i>
+            </div>
+            <div class="card-body">
+                <h3 class="card-title">{{ item.title }}</h3>
+                <p class="card-description">{{ item.description }}</p>
+            </div>
+            <div class="card-footer">
+                <span class="card-duration">
+                    <i class="far fa-clock"></i> {{ item.duration }}
+                </span>
+                <div class="card-actions">
+                    <button class="action-btn" onclick="event.stopPropagation(); playContent({{ item.id }}, '{{ item.title }}')">
+                        <i class="fas fa-play-circle"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); toggleLike({{ item.id }}, this)">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <button class="action-btn" onclick="event.stopPropagation(); toggleLibrary({{ item.id }}, this)">
+                        <i class="far fa-bookmark"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.hero-section {
+    background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+    border-radius: 20px;
+    padding: 3rem;
+    margin-bottom: 3rem;
+    color: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 500px;
+    height: 500px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 1;
+}
+
+.hero-title {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    font-weight: 700;
+}
+
+.hero-subtitle {
+    font-size: 1.2rem;
+    opacity: 0.95;
+    max-width: 600px;
+    margin-bottom: 2rem;
+}
+
+.hero-stats {
+    display: flex;
+    gap: 3rem;
+    flex-wrap: wrap;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 0.8rem 1.5rem;
+    border-radius: 30px;
+    backdrop-filter: blur(10px);
+}
+
+.stat-item i {
+    font-size: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .hero-section {
+        padding: 2rem;
+    }
+
+    .hero-title {
+        font-size: 1.8rem;
+    }
+
+    .hero-subtitle {
+        font-size: 1rem;
+    }
+
+    .hero-stats {
+        gap: 1rem;
+    }
+
+    .stat-item {
+        padding: 0.6rem 1rem;
+        font-size: 0.9rem;
+    }
+}
+</style>
+{% endblock %}

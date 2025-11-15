@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="content-detail-wrapper">
+        <div class="content-main">
+            <div class="content-hero">
+                <div class="hero-thumbnail">
+                    {% if content.content_type == 'broadcast' %}
+                        <i class="fas fa-podcast"></i>
+                    {% elif content.content_type == 'quran' %}
+                        <i class="fas fa-book-quran"></i>
+                    {% else %}
+                        <i class="fas fa-language"></i>
+                    {% endif %}
+                </div>
+                <div class="hero-info">
+                    <div class="content-badge">
+                        {{ content.content_type.replace('_', ' ').title() }}
+                    </div>
+                    <h1 class="content-title">{{ content.title }}</h1>
+                    <div class="content-meta">
+                        <span class="meta-item">
+                            <i class="far fa-clock"></i> {{ content.duration }}
+                        </span>
+                        <span class="meta-item">
+                            <i class="far fa-calendar"></i> {{ content.created_at.strftime('%B %d, %Y') }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-actions-bar">
+                <button class="primary-action-btn" onclick="playContent({{ content.id }}, '{{ content.title }}')">
+                    <i class="fas fa-play"></i> Play Now
+                </button>
+                <button class="secondary-action-btn {% if is_liked %}active{% endif %}" onclick="toggleLike({{ content.id }}, this)">
+                    <i class="{% if is_liked %}fas{% else %}far{% endif %} fa-heart"></i>
+                    <span>{{ 'Liked' if is_liked else 'Like' }}</span>
+                </button>
+                <button class="secondary-action-btn {% if is_in_library %}active{% endif %}" onclick="toggleLibrary({{ content.id }}, this)">
+                    <i class="{% if is_in_library %}fas{% else %}far{% endif %} fa-bookmark"></i>
+                    <span>{{ 'Saved' if is_in_library else 'Save' }}</span>
+                </button>
+                <button class="secondary-action-btn">
+                    <i class="fas fa-share-alt"></i> Share
+                </button>
+            </div>
+
+            <div class="content-description">
+                <h2>About</h2>
+                <p>{{ content.description }}</p>
+            </div>
+
+            <div class="comments-section">
+                <h2>Comments ({{ comments|length }})</h2>
+
+                {% if current_user.is_authenticated %}
+                <div class="comment-form">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="comment-input-wrapper">
+                        <textarea id="commentText" class="comment-input" placeholder="Add a comment..." rows="3"></textarea>
+                        <button class="submit-comment-btn" onclick="submitComment()">
+                            <i class="fas fa-paper-plane"></i> Post Comment
+                        </button>
+                    </div>
+                </div>
+                {% else %}
+                <div class="login-prompt">
+                    <p><a href="{{ url_for('login') }}">Sign in</a> to leave a comment</p>
+                </div>
+                {% endif %}
+
+                <div class="comments-list" id="commentsList">
+                    {% for comment in comments %}
+                    <div class="comment-item">
+                        <div class="comment-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="comment-content">
+                            <div class="comment-header">
+                                <span class="comment-author">{{ comment.user.username }}</span>
+                                <span class="comment-date">{{ comment.created_at.strftime('%B %d, %Y at %I:%M %p') }}</span>
+                            </div>
+                            <p class="comment-text">{{ comment.comment_text }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="content-sidebar">
+            <div class="related-content">
+                <h3>Related Content</h3>
+                <p class="coming-soon">Coming soon...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.content-detail-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 350px;
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+.content-hero {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.hero-thumbnail {
+    width: 200px;
+    height: 200px;
+    background: linear-gradient(135deg, var(--accent-green) 0%, var(--light-green) 100%);
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5rem;
+    color: #FFFFFF;
+    flex-shrink: 0;
+}
+
+.hero-info {
+    flex: 1;
+}
+
+.content-badge {
+    display: inline-block;
+    padding: 0.4rem 1rem;
+    background: var(--light-gray);
+    color: var(--text-gray);
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin-bottom: 1rem;
+}
+
+.content-title {
+    font-size: 2.2rem;
+    color: var(--text-dark);
+    margin-bottom: 1rem;
+    font-weight: 700;
+}
+
+.content-meta {
+    display: flex;
+    gap: 2rem;
+}
+
+.meta-item {
+    color: var(--text-gray);
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.content-actions-bar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+.primary-action-btn {
+    background: linear-gradient(135deg, var(--primary-green) 0%, var(--light-green) 100%);
+    color: #FFFFFF;
+    border: none;
+    padding: 1rem 2rem;
+    border-radius: 30px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.primary-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(46, 125, 50, 0.3);
+}
+
+.secondary-action-btn {
+    background: var(--white);
+    color: var(--text-dark);
+    border: 2px solid var(--border-color);
+    padding: 1rem 1.5rem;
+    border-radius: 30px;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.secondary-action-btn:hover {
+    border-color: var(--primary-green);
+    color: var(--primary-green);
+}
+
+.secondary-action-btn.active {
+    background: var(--light-green);
+    color: #FFFFFF;
+    border-color: var(--light-green);
+}
+
+.content-description {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 2rem;
+}
+
+.content-description h2 {
+    font-size: 1.5rem;
+    color: var(--text-dark);
+    margin-bottom: 1rem;
+}
+
+.content-description p {
+    color: var(--text-gray);
+    line-height: 1.8;
+    font-size: 1.05rem;
+}
+
+.comments-section {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: var(--shadow);
+}
+
+.comments-section h2 {
+    font-size: 1.5rem;
+    color: var(--text-dark);
+    margin-bottom: 1.5rem;
+}
+
+.comment-form {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.user-avatar, .comment-avatar {
+    width: 45px;
+    height: 45px;
+    background: var(--light-gray);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-gray);
+    flex-shrink: 0;
+}
+
+.comment-input-wrapper {
+    flex: 1;
+}
+
+.comment-input {
+    width: 100%;
+    padding: 1rem;
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    font-size: 1rem;
+    font-family: 'Poppins', sans-serif;
+    resize: vertical;
+    margin-bottom: 0.5rem;
+    background: var(--white);
+    color: var(--text-dark);
+    transition: all 0.3s ease;
+}
+
+.comment-input:focus {
+    outline: none;
+    border-color: var(--primary-green);
+}
+
+.submit-comment-btn {
+    background: var(--primary-green);
+    color: #FFFFFF;
+    border: none;
+    padding: 0.8rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.submit-comment-btn:hover {
+    background: var(--dark-green);
+}
+
+.login-prompt {
+    text-align: center;
+    padding: 2rem;
+    background: var(--light-gray);
+    border-radius: 10px;
+    margin-bottom: 2rem;
+}
+
+.login-prompt a {
+    color: var(--primary-green);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.comment-item {
+    display: flex;
+    gap: 1rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.comment-item:last-child {
+    border-bottom: none;
+}
+
+.comment-content {
+    flex: 1;
+}
+
+.comment-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.comment-author {
+    font-weight: 600;
+    color: var(--text-dark);
+}
+
+.comment-date {
+    color: var(--text-gray);
+    font-size: 0.9rem;
+}
+
+.comment-text {
+    color: var(--text-dark);
+    line-height: 1.6;
+}
+
+.content-sidebar {
+    position: sticky;
+    top: 100px;
+    height: fit-content;
+}
+
+.related-content {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: var(--shadow);
+}
+
+.related-content h3 {
+    font-size: 1.3rem;
+    color: var(--text-dark);
+    margin-bottom: 1rem;
+}
+
+.coming-soon {
+    color: var(--text-gray);
+    text-align: center;
+    padding: 2rem 0;
+}
+
+@media (max-width: 1024px) {
+    .content-detail-wrapper {
+        grid-template-columns: 1fr;
+    }
+
+    .content-sidebar {
+        position: static;
+    }
+}
+
+@media (max-width: 768px) {
+    .content-hero {
+        flex-direction: column;
+    }
+
+    .hero-thumbnail {
+        width: 100%;
+        height: 250px;
+    }
+
+    .content-title {
+        font-size: 1.8rem;
+    }
+}
+</style>
+
+<script>
+async function submitComment() {
+    const commentText = document.getElementById('commentText').value;
+
+    if (!commentText.trim()) {
+        alert('Please enter a comment');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/comment/{{ content.id }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ comment: commentText })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            // Add the new comment to the list
+            const commentsList = document.getElementById('commentsList');
+            const commentHTML = `
+                <div class="comment-item">
+                    <div class="comment-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="comment-content">
+                        <div class="comment-header">
+                            <span class="comment-author">${data.comment.username}</span>
+                            <span class="comment-date">${data.comment.created_at}</span>
+                        </div>
+                        <p class="comment-text">${data.comment.text}</p>
+                    </div>
+                </div>
+            `;
+
+            commentsList.insertAdjacentHTML('afterbegin', commentHTML);
+            document.getElementById('commentText').value = '';
+        } else {
+            alert('Error posting comment');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('Error posting comment');
+    }
+}
+</script>
+{% endblock %}
